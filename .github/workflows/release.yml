@@ -1,0 +1,28 @@
+name: release
+# Publishes to npm when a version tag (v1.2.3) is pushed: `npm version patch && git push --follow-tags`.
+# Uses npm Trusted Publishing (OIDC): no npm token is stored in GitHub. Set it up once on npmjs.com:
+#   opencode-loadout → Settings → Trusted Publisher → GitHub Actions, repo huseyinberk/loadout, workflow release.yml
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+  id-token: write   # lets npm verify this workflow (trusted publishing + provenance)
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@latest   # trusted publishing needs npm >= 11.5.1
+      - name: Tag matches package.json
+        run: |
+          v=$(node -p "require('./package.json').version")
+          [ "v$v" = "$GITHUB_REF_NAME" ] || { echo "tag $GITHUB_REF_NAME != package.json $v"; exit 1; }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm publish --access public --provenance

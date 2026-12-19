@@ -60,3 +60,16 @@ geliştirdikçe sen de yeni halini alırsın. Senin eklediklerin üstte kalmaya 
 - `loadout which -p "ilk mesaj"` opencode açmadan hangi profilin neden seçileceğini gösterir.
 
 Ayrıntılar: [README](../README.md) · [şirket kurulumu](organization.md) · [profil referansı](profiles.md)
+
+## Kendine göre özelleştirme
+
+Kişisel her şey `~/.config/loadout` içinde durur ve bu repoya hiçbir zaman gitmez:
+
+- Bir profile kendi eklemelerin → `me/profiles/<profil>.md`
+- Sana özel profil ya da skill → `me/profiles/`, `me/skills/`
+- Kendi projelerin için takım paketi → `teams/<ad>/` + `config.jsonc` içinde `match` kuralları
+- Şirket takımları → şirketin GitLab kopyası
+
+Repoya sadece herkesin işine yarayan şeyler girer. Repoyu da geliştiriyorsan bir kere `npm run guard:install` çalıştır, sonra
+`.git/info/private-words` dosyasına asla gitmemesi gereken kelimeleri yaz. Bu kelimelerden birini ekleyen bir push reddedilir.
+Ayrıntı: [customizing.md](customizing.md)

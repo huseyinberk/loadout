@@ -163,10 +163,29 @@ opencode run "order-api is throwing 5xx, what happened?"          # the demo fol
 - [ ] Usage stats per profile and team
 - [ ] Cursor / Codex output from the same profiles
 
+## Customizing for yourself
+
+Your own profiles, skills and side-project packs live in `~/.config/loadout`, outside this repo, and are never pushed.
+See [docs/customizing.md](docs/customizing.md) for where each kind of change goes, and for an optional pre-push guard.
+
 ## Development
 
 ```bash
 npm install && npm test && npm run typecheck
+npm run guard:install      # optional: refuse pushes that add words from .git/info/private-words
 ```
+
+### Releasing
+
+Releases go to npm from GitHub Actions when a version tag is pushed:
+
+```bash
+npm version patch            # or minor / major: runs the tests, bumps package.json, commits and tags
+git push --follow-tags       # the release workflow publishes the tag to npm
+```
+
+Add a line to `CHANGELOG.md` under "Unreleased" with each change, and move it under the new version before tagging.
+The workflow uses npm Trusted Publishing (no npm token in GitHub). opencode users on `opencode-loadout@latest` pick up the
+new version by themselves.
 
 MIT
