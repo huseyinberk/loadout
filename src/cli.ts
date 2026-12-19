@@ -45,6 +45,11 @@ const pkg = JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8"))
 const HEADER = "// loadout personal config — see the repo README\n"
 const str = (v: string | boolean | undefined) => (typeof v === "string" ? v : undefined)
 
+/** true when the text is JSONC with comments (plain JSON parses as is; "https://" inside strings is not a comment) */
+export function hasComments(text: string): boolean {
+  try { JSON.parse(text || "{}"); return false } catch { return true }
+}
+
 function readConfigFile(file: string): any {
   return existsSync(file) ? parseJsonc(readFileSync(file, "utf8")) : {}
 }
@@ -52,7 +57,7 @@ function writeConfigFile(file: string, data: any) {
   mkdirSync(dirname(file), { recursive: true })
   if (existsSync(file)) {
     const text = readFileSync(file, "utf8")
-    if (/\/\/|\/\*/.test(text.replace(HEADER, ""))) writeFileSync(file + ".bak", text)
+    if (hasComments(text.replace(HEADER, ""))) writeFileSync(file + ".bak", text)
   }
   writeFileSync(file, HEADER + JSON.stringify(data, null, 2) + "\n")
 }
@@ -116,7 +121,7 @@ function projectOpencodeConfigs(dir: string): string[] {
 function registerPlugin(file: string): string {
   const entry = pluginEntry()
   const text = existsSync(file) ? readFileSync(file, "utf8") : "{}"
-  if (/\/\/|\/\*/.test(text)) {
+  if (hasComments(text)) {
     return `${file} has comments, so it was not edited. Add this yourself:\n  "plugins": [${JSON.stringify(entry)}]`
   }
   const cfg = JSON.parse(text || "{}")
@@ -442,7 +447,7 @@ async function cmdRegistry(a: Args) {
 
   // shared layer must parse
   const sharedDir = join(registry, "shared", "profiles")
-  if (existsSync(sharedDir)) for (const f of readdirSync(sharedDir).filter((f) => f.endsWith(".md"))) {
+  if (existsSync(sharedDir)) for (const f of readdirSync(sharedDir).filter((f) => f.endsWith(".md") && !/^readme\.md$/i.test(f))) {
     try { parseProfile(join(sharedDir, f), "shared") } catch (e) { bad(`shared/profiles/${f}: ${String(e)}`) }
   }
 
@@ -460,7 +465,7 @@ async function cmdRegistry(a: Args) {
     }
     // profiles of this team, including cross-team extends
     const pdir = join(tdir, "profiles")
-    if (existsSync(pdir)) for (const f of readdirSync(pdir).filter((f) => f.endsWith(".md"))) {
+    if (existsSync(pdir)) for (const f of readdirSync(pdir).filter((f) => f.endsWith(".md") && !/^readme\.md$/i.test(f))) {
       try { parseProfile(join(pdir, f), `team:${n}`) } catch (e) { bad(`teams/${n}/profiles/${f}: ${String(e)}`) }
     }
     const r = await resolveLoadout({ home, registry, directory: tdir, teamOverride: n, identity: { method: "none" }, clone: false })

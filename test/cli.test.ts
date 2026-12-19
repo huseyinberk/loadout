@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { existsSync, mkdtempSync, readFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DEMO, ROOT } from "./helpers.ts"
@@ -47,4 +47,12 @@ test("init --yes pins nothing, creates the personal layer and registers the plug
   assert.ok(existsSync(join(h, "me", "profiles")))
   const oc = JSON.parse(readFileSync(join(xdg, "opencode", "opencode.json"), "utf8"))
   assert.deepEqual(oc.plugins, [ROOT])
+})
+
+test("init edits a plain JSON config with URLs in it", () => {
+  const xdg = mkdtempSync(join(tmpdir(), "loadout-xdg-"))
+  mkdirSync(join(xdg, "opencode"))
+  writeFileSync(join(xdg, "opencode", "opencode.json"), JSON.stringify({ mcp: {}, $schema: "https://opencode.ai/config.json" }))
+  run(["init", "--yes", "--home", home()], { XDG_CONFIG_HOME: xdg })
+  assert.deepEqual(JSON.parse(readFileSync(join(xdg, "opencode", "opencode.json"), "utf8")).plugins, [ROOT])
 })

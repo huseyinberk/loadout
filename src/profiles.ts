@@ -100,7 +100,7 @@ export function loadProfiles(layers: Layer[], lookup?: ProfileLookup): LoadResul
   for (const layer of layers) {
     const dir = join(layer.dir, "profiles")
     if (!existsSync(dir)) continue
-    for (const f of readdirSync(dir).filter((f) => f.endsWith(".md")).sort()) {
+    for (const f of readdirSync(dir).filter((f) => f.endsWith(".md") && !/^readme\.md$/i.test(f)).sort()) {
       try {
         const p = parseProfile(join(dir, f), layer.name)
         const prev = profiles.get(p.name)
