@@ -1,0 +1,9 @@
+// Workspace config: applies to every folder under examples/demo.
+// Relative sources resolve from this folder.
+{
+  "teams": {
+    "alpha": { "source": "../teams/alpha", "description": "Backend team (orders)", "match": ["**/alpha-*", "**/alpha-*/**"] },
+    "beta":  { "source": "../teams/beta",  "description": "Frontend team (storefront)", "match": ["**/beta-*", "**/beta-*/**"] }
+  },
+  "default_team": "alpha"
+}

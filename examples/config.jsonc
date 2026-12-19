@@ -1,0 +1,17 @@
+// loadout config — https://github.com/huseyinberk/loadout#configuration
+// Add teams with `loadout team add <name> <git-url> --match '<glob>'`, or edit this file.
+{
+  "teams": {
+    // "payments": {
+    //   "source": "git+ssh://git@gitlab.example.com/payments/loadout-pack.git#main",
+    //   "match": ["~/work/payments-*/**", "*gitlab.example.com*payments/*"],
+    //   "description": "Payments team"
+    // }
+  },
+  // used when no team's `match` fits the current folder
+  // "default_team": "payments",
+  // used when the first message has no signal
+  "default_profile": "general",
+  // how often git team packs are fetched in the background
+  "update_interval_hours": 6
+}

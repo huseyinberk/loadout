@@ -1,0 +1,53 @@
+{
+  "name": "opencode-loadout",
+  "version": "0.1.0",
+  "description": "Task-aware profiles for opencode: picks MCP tools, skills, rules and permissions for each session automatically, from team packs kept in git.",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "mcp",
+    "skills",
+    "agents",
+    "profiles",
+    "ai"
+  ],
+  "license": "MIT",
+  "author": "huseyinberk",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/huseyinberk/loadout.git"
+  },
+  "homepage": "https://github.com/huseyinberk/loadout#readme",
+  "type": "module",
+  "exports": {
+    ".": "./src/plugin.ts"
+  },
+  "bin": {
+    "loadout": "bin/loadout.mjs"
+  },
+  "files": [
+    "src",
+    "dist",
+    "bin",
+    "core",
+    "examples/config.jsonc",
+    "examples/team-pack"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "prepare": "tsc -p .",
+    "typecheck": "tsc -p . --noEmit",
+    "test": "node --no-warnings --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.4.3",
+    "yaml": "^2.6.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^5.9.3"
+  }
+}

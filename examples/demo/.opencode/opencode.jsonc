@@ -1,0 +1,5 @@
+// Loads loadout from this repo for the demo folders only.
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["../../.."]
+}
