@@ -1,6 +1,6 @@
 {
   "name": "opencode-loadout",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Task-aware profiles for opencode: picks the right MCP tools, skills, rules and permissions for each session, shared across teams",
   "keywords": [
     "opencode",
