@@ -70,6 +70,16 @@ Details: [docs/organization.md](docs/organization.md)
 
 Requirements: **opencode v2** and **git**. The CLI also needs **Node ≥ 22.18**.
 
+**From npm** (core profiles, your personal layer, and the example teams):
+
+```bash
+npm install -g opencode-loadout
+loadout init          # adds "opencode-loadout@latest" to opencode's plugins; opencode keeps it updated
+loadout doctor
+```
+
+**From your organization's copy** (your teams and shared rules):
+
 ```bash
 git clone <your organization's loadout repo> ~/loadout
 cd ~/loadout && npm install && npm link    # puts `loadout` on your PATH
