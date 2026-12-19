@@ -1,45 +1,62 @@
-# loadout — Türkçe kısa kılavuz
+# loadout — Türkçe kılavuz
 
 opencode için işe göre profil. Bir kere kurarsın. Sonra her oturumda hangi MCP tool'larının, skill'lerin, kuralların ve
-izinlerin açık olacağı **yazdığın mesaja göre** kendiliğinden seçilir. Takımın profilleri bir git reposunda durur ve
-arka planda güncellenir.
+izinlerin açık olacağı **yazdığın mesaja göre** kendiliğinden seçilir. Bütün takımların profilleri aynı repoda yan yana
+durur. Takımlar birbirinin profillerini görür, kopyalar, üzerine ekler.
 
-## Kurulum
+## Yapı
 
-```bash
-git clone https://github.com/huseyinberk/loadout.git
-cd loadout && npm install && npm link
-loadout init      # ~/.config/loadout oluşturur, opencode'a plugin'i ekler
-loadout doctor    # her şey yolunda mı
+```
+loadout/                 (şirket kopyası, örn. GitLab)
+├── loadout.jsonc        şirket ayarı: takım nasıl bulunur (git e-posta / GitLab grubu)
+├── shared/              herkesin aldığı ortak kurallar ve skill'ler
+├── teams/<takım>/       team.jsonc (üyeler, takımın repoları) + profiles/ + skills/
+└── core/  src/          hazır profiller ve kod
 ```
 
-## Takımını ekle
+Bir oturumda katmanlar şu sırayla üst üste biner: **core → shared → takım → me (kişisel) → workspace**.
+
+## Takımı nasıl buluyor?
+
+1. `/loadout team x` ile elle seçtiysen o takım.
+2. Değilse çalıştığın **repo** kime aitse o takım (`team.jsonc` içindeki `repos`).
+3. Değilse **sen** hangi takımdaysan o takım: `git config user.email` → `members`, ya da GitLab grubun → `gitlab_groups`.
+4. Hiçbiri tutmazsa `default_team`.
+
+Kendini kontrol etmek için: `loadout whoami`.
+
+## Kullanıcı olarak kurulum
 
 ```bash
-loadout team add payments git+ssh://git@gitlab.sirket.com/payments/loadout-pack.git#main \
-  --match '~/work/payments-*/**,*gitlab.sirket.com*payments/*'
+git clone <şirketin loadout reposu> ~/loadout
+cd ~/loadout && npm install && npm link
+loadout init      # takımını bulur, opencode'a plugin'i ekler
+loadout doctor
 ```
 
-- Takımın reposunda ne varsa o takımın profilleri onlardır. Repo `profiles/`, `skills/` ve `mcp.json` içerir.
-- Yeni takım paketine şablondan başla: `loadout pack init ./payments-loadout-pack`, sonra GitLab'a push et.
-- Hangi takımın geçerli olacağına çalıştığın klasör ve git remote karar verir. Birden fazla takımda olabilirsin.
+Sonra sadece `opencode` aç ve normal konuş.
 
-## Kendi ayarların
+- Cevabın ilk satırında seçilen profili görürsün: `🎒 investigate (signals: 5xx, order-api)`.
+- Profil değiştirmek için mesaja `#uat` gibi bir etiket eklersin.
+- Takım ayarlamak için de bir şey yapmana gerek yok. İstersen `/loadout` ile neyin seçildiğine bakarsın.
 
-`~/.config/loadout/me/profiles/` içine bir profil dosyası koy. Mevcut profille aynı adı taşırsa onun üstüne eklenir,
-yeni bir adsa yeni profil olur. Bu katman hangi takımda olursan ol geçerlidir.
+## Takımlar birbirinden nasıl alır?
 
 ```bash
-loadout profile new hotfix --me
+loadout browse                                   # tüm takımlar ve profilleri
+loadout browse payments/investigate              # bir profilin tamamı
+loadout copy payments/investigate                # kişisel katmanına kopyala, düzenle
+loadout copy payments/investigate --to search    # kendi takım klasörüne kopyala (sonra MR)
 ```
 
-## Kullanım
+Kopyalamak yerine devralmak da mümkün. Profilin içine `extends: payments/investigate` yazarsan payments o profili
+geliştirdikçe sen de yeni halini alırsın. Senin eklediklerin üstte kalmaya devam eder.
 
-Sadece `opencode` aç ve normal konuş.
+## Takım / profil değiştirmek
 
-- Cevabın ilk satırında hangi profilin seçildiğini görürsün: `🎒 investigate (signals: 5xx, order-api)`.
-- Profil değiştirmek için mesaja `#uat` gibi bir etiket ekle.
-- `/loadout` durumu gösterir. `/loadout team <ad>` o klasör için takımı değiştirir, `/loadout sync` paketi hemen günceller.
-- Terminalde `loadout which -p "ilk mesajın"` hangi profilin neden seçileceğini gösterir.
+- Yeni takım klasörü: `loadout team new search`. Ardından `team.jsonc` ve profilleri düzenlenir, MR açılır.
+- Yeni profil: `loadout profile new perf --team search`. Sadece kendin için: `--me`.
+- Repo'nun CI'ında `loadout registry check` çalışır, bozuk profili merge'ten önce yakalar.
+- `loadout which -p "ilk mesaj"` opencode açmadan hangi profilin neden seçileceğini gösterir.
 
-Ayrıntılar: [README](../README.md), [profil referansı](profiles.md), [takım paketleri](team-packs.md).
+Ayrıntılar: [README](../README.md) · [şirket kurulumu](organization.md) · [profil referansı](profiles.md)

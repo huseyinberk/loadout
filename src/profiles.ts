@@ -64,7 +64,7 @@ function merge(base: Profile, over: Profile): Profile {
   return {
     name: base.name,
     description: over.description || base.description,
-    extends: base.extends,
+    extends: over.extends ?? base.extends,
     priority: over.priority || base.priority,
     signals: {
       keywords: uniq([...base.signals.keywords, ...over.signals.keywords]),
@@ -73,14 +73,28 @@ function merge(base: Profile, over: Profile): Profile {
     mcp: mergeLists(base.mcp, over.mcp) as Profile["mcp"],
     skills: mergeLists(base.skills, over.skills) as Profile["skills"],
     permissions: [...base.permissions, ...over.permissions],
-    rules: [base.rules, over.rules].filter(Boolean).join("\n\n"),
+    rules: joinRules(base.rules, over.rules),
     sources: [...base.sources, ...over.sources],
   }
 }
 
+/** Append rule text, skipping paragraphs that are already there (e.g. core rules reached twice via extends). */
+function joinRules(a: string, b: string): string {
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const para of [a, b].join("\n\n").split(/\n\s*\n/)) {
+    const t = para.trim()
+    if (t && !seen.has(t)) { seen.add(t); out.push(t) }
+  }
+  return out.join("\n\n")
+}
+
 export interface LoadResult { profiles: Map<string, Profile>; errors: string[] }
 
-export function loadProfiles(layers: Layer[]): LoadResult {
+/** Resolves `extends: <team>/<profile>` to another team's effective profile. */
+export type ProfileLookup = (ref: string) => Profile | undefined
+
+export function loadProfiles(layers: Layer[], lookup?: ProfileLookup): LoadResult {
   const profiles = new Map<string, Profile>()
   const errors: string[] = []
   for (const layer of layers) {
@@ -103,7 +117,7 @@ export function loadProfiles(layers: Layer[]): LoadResult {
     const p = profiles.get(name)
     if (!p) return undefined
     if (!p.extends || seen.includes(name)) { resolved.set(name, p); return p }
-    const parent = resolve(p.extends, [...seen, name])
+    const parent = p.extends.includes("/") ? lookup?.(p.extends) : resolve(p.extends, [...seen, name])
     if (!parent) errors.push(`${name}: extends '${p.extends}' not found`)
     const out = parent ? { ...merge(parent, { ...p, replace: false }), name: p.name, description: p.description || parent.description } : p
     resolved.set(name, out)

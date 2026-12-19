@@ -23,6 +23,8 @@ interface SessionState {
 export interface PluginOptions {
   /** loadout home folder (default $LOADOUT_HOME or ~/.config/loadout) */
   home?: string
+  /** registry folder with loadout.jsonc, shared/, teams/ (default: this package, or $LOADOUT_REGISTRY) */
+  registry?: string
   /** first line of each answer names the profile (default true) */
   announce?: boolean
   /** true → stderr, "<path>" → append to that file */
@@ -44,6 +46,7 @@ export default Plugin.define({
     const load = async () =>
       resolveLoadout({
         home: options.home,
+        registry: options.registry,
         directory,
         teamOverride: (await ctx.storage.get(`team-override/${directory}`)) as string | undefined,
       })
@@ -173,14 +176,16 @@ export default Plugin.define({
       return [
         `🎒 loadout`,
         `team:    ${state.team ?? "-"} (${state.teamReason})${state.teamCommit ? ` @ ${state.teamCommit.slice(0, 8)}` : ""}`,
+        `you:     ${state.identity.username ?? state.identity.email ?? "unknown"} → ${state.myTeams.join(", ") || "no team"} (${state.identity.method})`,
         `profile: ${s?.profile ?? "not chosen yet"}${s ? ` (${s.reason})` : ""}`,
         ``,
         `profiles:\n${profiles}`,
         ``,
-        `teams:\n${teams || "  (none — run `loadout team add`)"}`,
+        `teams:\n${teams || "  (none — add teams/<name>/ to the registry)"}`,
         ``,
         `layers: ${state.layers.map((l) => l.name).join(" → ")}`,
-        `config: ${state.config.files.join(", ") || join(state.home, "config.jsonc") + " (missing)"}`,
+        `registry: ${state.registry}${state.config.org.name ? ` (${state.config.org.name})` : ""}`,
+        `config:   ${state.config.files.join(", ") || "-"}`,
         state.errors.length ? `\nerrors:\n  ${state.errors.join("\n  ")}` : "",
         ``,
         `/loadout use <profile> · /loadout team <team> · /loadout team-auto · /loadout sync · /loadout reload   (or #profile in a message)`,

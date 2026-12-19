@@ -1,17 +1,12 @@
-# <team> loadout pack
+# <team>
 
-Profiles, skills and MCP servers for the <team> team. Whatever is in this repo is what the team gets:
-loadout clones it on first use and pulls new commits in the background.
+Profiles, skills and MCP servers for the <team> team.
 
 ```
-profiles/<name>.md          a profile; same name as a core profile (investigate, feature, review, uat, general) extends it
+team.jsonc                  who is in the team, which repos are the team's
+profiles/<name>.md          a core/shared name (investigate, feature, review, uat, general) extends it; a new name adds a profile
 skills/<name>/SKILL.md      skills that profiles can allow
 mcp.json                    MCP servers: { "servers": { "<name>": <opencode MCP server config> } }
 ```
 
-Use it:
-```bash
-loadout team add <team> <this repo's git URL>#main --match '~/work/<team>-*/**'
-```
-
-Profile reference: https://github.com/huseyinberk/loadout/blob/main/docs/profiles.md
+Borrow from other teams: `loadout browse`, `loadout copy other-team/investigate --to <team>`, or `extends: other-team/investigate`.

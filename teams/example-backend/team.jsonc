@@ -1,0 +1,11 @@
+// Example team. In your company copy, replace teams/example-* with your real teams.
+{
+  "description": "Backend team (orders services)",
+  "owners": ["@backend-leads"],
+  // people in this team: emails from `git config user.email` (globs allowed)
+  "members": ["alice@example.com", "bob@example.com"],
+  // GitLab groups whose members belong to this team (used when identity.method is "gitlab")
+  "gitlab_groups": ["example/backend"],
+  // repos that belong to this team: globs on the folder path or the git remote URL
+  "repos": ["**/orders-*", "**/orders-*/**", "*gitlab.example.com*backend/*"]
+}

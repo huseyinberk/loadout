@@ -8,7 +8,7 @@ holds the rules.
 name: investigate            # defaults to the file name
 description: One line; shown in /loadout and `loadout which`
 priority: 2                  # tie-breaker when two profiles score the same (higher wins)
-extends: general             # start from another profile
+extends: general             # start from another profile; `team/profile` borrows another team's
 replace: false               # true: replace the same-named profile from lower layers instead of merging
 signals:
   keywords: [incident, "root cause"]      # 1 point each, case-insensitive, whole word/phrase
@@ -53,7 +53,7 @@ they are. `skills:` works the same way with the `skill` permission.
 
 ## Merging across layers
 
-Layers: `core → team → me → workspace` (`.loadout/` folders from the filesystem root down to the current folder).
+Layers: `core → shared → team → me → workspace` (`.loadout/` folders from the filesystem root down to the current folder).
 
 When a higher layer has a profile with the same name:
 - `signals`, `mcp` and `skills` lists are appended (duplicates removed)
@@ -62,3 +62,5 @@ When a higher layer has a profile with the same name:
 - `description` and `priority` are replaced when they are set
 
 `replace: true` discards the lower definitions. `extends: other` copies `other` and then merges this file on top of it.
+`extends: payments/investigate` does the same with the payments team's effective `investigate` (core → shared → payments),
+so you follow their changes. Rule paragraphs that appear twice are kept once.

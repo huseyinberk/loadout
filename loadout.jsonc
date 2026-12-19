@@ -1,0 +1,15 @@
+// Organization settings for this copy of loadout.
+// Fork/copy this repo for your company, edit this file, put shared rules in shared/ and teams in teams/<name>/.
+{
+  "name": "Example Co",
+  // How loadout finds which team a person is in, when the current repo does not decide it:
+  //   "git-email" — `git config user.email` matched against teams/<name>/team.jsonc "members" (works offline)
+  //   "gitlab"    — the person's GitLab groups matched against "gitlab_groups" (needs a token, cached for a day)
+  "identity": { "method": "git-email" },
+  // "identity": { "method": "gitlab", "gitlab": { "url": "https://gitlab.example.com", "token_env": "GITLAB_TOKEN" } },
+
+  // used when neither the repo nor the person matches a team (null = shared + core only)
+  "default_team": null,
+  // used when the first message of a session has no signal
+  "default_profile": "general"
+}

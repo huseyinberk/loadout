@@ -30,7 +30,9 @@
     "dist",
     "bin",
     "core",
-    "examples/config.jsonc",
+    "shared",
+    "teams",
+    "loadout.jsonc",
     "examples/team-pack"
   ],
   "engines": {

@@ -1,0 +1,11 @@
+{
+  "description": "<one line>",
+  // who owns this folder (also put them in CODEOWNERS)
+  "owners": [],
+  // people in the team: emails as in `git config user.email` (globs ok, e.g. "*@payments.example.com") or GitLab usernames
+  "members": [],
+  // GitLab groups whose members are in this team (identity.method "gitlab"); subgroups count too
+  "gitlab_groups": [],
+  // repos that belong to this team: globs on the folder path or the git remote URL
+  "repos": []
+}

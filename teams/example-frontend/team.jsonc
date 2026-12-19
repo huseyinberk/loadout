@@ -1,0 +1,8 @@
+// Example team. In your company copy, replace teams/example-* with your real teams.
+{
+  "description": "Frontend team (storefront)",
+  "owners": ["@frontend-leads"],
+  "members": ["carol@example.com"],
+  "gitlab_groups": ["example/frontend"],
+  "repos": ["**/storefront", "**/storefront/**", "*gitlab.example.com*frontend/*"]
+}

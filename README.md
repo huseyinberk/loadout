@@ -1,8 +1,10 @@
 # loadout
 
-**Task-aware profiles for [opencode](https://opencode.ai).** You install it once. After that, every session picks the right
-MCP tools, skills, rules and permissions for the job by itself: investigating an incident, building a feature,
-reviewing a PR or running UAT. Teams keep their profiles in a git repo, and loadout pulls updates in the background.
+**Task-aware profiles for [opencode](https://opencode.ai), shared across the teams of an organization.**
+
+You install it once. After that, every session picks the right MCP tools, skills, rules and permissions for the job by
+itself: investigating an incident, building a feature, reviewing a PR or running UAT. Every team's profiles live
+side by side in one repo, so teams can see what the others use, copy it and build on it.
 
 ```
 $ cd ~/work/orders-api && opencode
@@ -12,98 +14,73 @@ $ cd ~/work/orders-api && opencode
 Let me start with the runbook…
 ```
 
-[Türkçe kısa kılavuz](docs/README.tr.md)
+[Türkçe kılavuz](docs/README.tr.md)
 
-## Why
+## The idea
 
-If you connect many MCP servers and install many skills, every session sees all of them:
+```
+loadout/                     ← this repo. An organization forks or copies it (e.g. to its GitLab)
+├── loadout.jsonc            organization settings: how a person's team is found, defaults
+├── shared/                  company-wide layer: rules and skills every team gets
+├── teams/
+│   ├── payments/            one folder per team
+│   │   ├── team.jsonc         members / GitLab groups, the team's repos
+│   │   ├── profiles/*.md      the team's profiles
+│   │   └── skills/            the team's skills
+│   └── search/
+├── core/profiles/           built-in generic profiles: general, investigate, feature, review, uat
+└── src/                     the opencode plugin and the `loadout` CLI
+```
 
-- The model has to choose among tools and skills that have nothing to do with the task. Unrelated skills also cost context.
-- Write tools (create ticket, merge, delete) stay open even while you only investigate.
-- "Investigate an incident" and "run UAT" call for different rules, but the agent gets the same instructions for both.
-- Every team has its own setup. Copies drift apart, and nobody knows which version is current.
+- **One repo for everything.** The code, the shared rules and every team's profiles live together. A change is a merge
+  request, and CODEOWNERS makes each team the owner of its own folder.
+- **Teams learn from each other.** `loadout browse` lists every team's profiles. `loadout copy payments/investigate` takes a
+  copy you can edit. `extends: payments/investigate` follows the original as it changes.
+- **Nothing to configure per person.** loadout finds your team from who you are: your git email or your GitLab groups. When
+  you work in another team's repo, the repo wins.
+- **Updates come with the plugin.** Users load the plugin from the organization's repo, and opencode updates it by itself.
+  Code and profiles arrive together.
 
-Tools that switch profiles by hand already exist. loadout picks the profile **from what you type**, picks the **team from the
-folder you are in**, and stacks **core → team → personal** layers. You never run a command to switch.
+## How a session gets its profile
 
-## How it works
+1. **Team:** `/loadout team` override → the repo (a team's `repos` globs match the folder or its git remote) → you (your
+   pinned team, or the teams your identity belongs to) → `default_team`.
+2. **Layers:** `core → shared → team → me (~/.config/loadout/me) → workspace (.loadout/ in the repo)`. A profile with the
+   same name in a higher layer is merged on top: lists and rules are appended.
+3. **Profile:** the first message is scored against every profile's `signals` (keywords 1 point, regex 2 points). With no
+   match, the default profile is used. `#uat` in a message chooses one explicitly.
+4. **Apply:** session permissions (opencode v2) hide MCP tools and skills that are not in the profile and add its
+   `ask`/`deny` rules. The profile's rules join the system prompt. Subagents inherit all of it.
+5. **Tell you:** the first line of the answer names the profile and the reason. `/loadout` shows everything.
 
-1. **Team.** Each team's `match` globs are checked against your working folder and its git remote, e.g. `~/work/payments-*/**`.
-   Team packs are git repos (GitLab, GitHub, …). loadout clones a pack on first use, refreshes it every few hours in the
-   background, and keeps the last working copy when you are offline.
-2. **Profile.** The first message of a session is scored against every profile's `signals` (keywords 1 point, regex 2 points).
-   The best match wins. With no match, the default profile is used. Put `#uat` in a message to choose explicitly.
-3. **Apply.** The profile becomes session permissions (opencode v2): MCP tools and skills outside the profile are hidden and
-   denied, and the profile's own `ask`/`deny` rules are added. Its rules text joins the system prompt. Subagents inherit all of it.
-4. **Tell you.** The first line of the answer names the profile and the reason. Type `/loadout` to see everything.
+More: [docs/how-it-works.md](docs/how-it-works.md)
 
-Details: [docs/how-it-works.md](docs/how-it-works.md)
+## Set up for your organization
 
-## Install
+1. Fork or copy this repo into your organization (GitHub, GitLab, …).
+2. Edit `loadout.jsonc`: the organization name and the identity method (`git-email` or `gitlab`).
+3. Put company-wide rules in `shared/`, delete `teams/example-*`, and add your teams with
+   `loadout team new <name>`.
+4. Add `loadout registry check` to the repo's CI and set up a CODEOWNERS entry for each team folder.
+5. Ask people to install it from your copy (below).
 
-Requirements: **opencode v2**, **git**. The CLI also needs **Node ≥ 22.18**.
+Details: [docs/organization.md](docs/organization.md)
+
+## Install (for a user)
+
+Requirements: **opencode v2** and **git**. The CLI also needs **Node ≥ 22.18**.
 
 ```bash
-git clone https://github.com/huseyinberk/loadout.git
-cd loadout && npm install && npm link     # puts `loadout` on your PATH
-loadout init                              # creates ~/.config/loadout and adds the plugin to opencode
+git clone <your organization's loadout repo> ~/loadout
+cd ~/loadout && npm install && npm link    # puts `loadout` on your PATH
+loadout init                               # finds your team, adds the plugin to opencode
 loadout doctor
 ```
 
-`loadout init` adds this folder to the `plugins` list in `~/.config/opencode/opencode.json` (it keeps a backup).
-To do that yourself:
+Then just run `opencode` in any repo.
 
-```jsonc
-{ "plugins": ["/path/to/loadout"] }
-```
+## Profiles
 
-## Add your team
-
-```bash
-loadout team add payments git+ssh://git@gitlab.example.com/payments/loadout-pack.git#main \
-  --match '~/work/payments-*/**,*gitlab.example.com*payments/*'
-```
-
-Starting a new team pack? `loadout pack init ./payments-loadout-pack` gives you a template. Push it to your git host and add
-it as above. Whatever is in that repo is what the team gets. See [docs/team-packs.md](docs/team-packs.md).
-
-You can belong to several teams. The folder decides which one applies. Use `/loadout team <name>` to override that for a folder.
-
-## Configuration
-
-```
-~/.config/loadout/
-├── config.jsonc            teams, default team, default profile, update interval
-└── me/                     your personal layer, applied on top of whichever team is active
-    ├── profiles/*.md
-    ├── skills/<name>/SKILL.md
-    └── mcp.json
-```
-
-A repo or workspace can carry its own `.loadout/` folder with the same layout plus an optional `config.jsonc`. It is found from
-any subfolder.
-
-**Layers, from bottom to top: core → team → me → workspace.** A profile with the same name in a higher layer is merged into
-the lower one: lists are appended, rules text is appended. Add `replace: true` to replace it instead, or `extends: <name>` to
-start a new profile from an existing one.
-
-`config.jsonc`:
-```jsonc
-{
-  "teams": {
-    "payments": {
-      "source": "git+ssh://git@gitlab.example.com/payments/loadout-pack.git#main",   // or a local folder
-      "match": ["~/work/payments-*/**", "*gitlab.example.com*payments/*"],
-      "description": "Payments team"
-    }
-  },
-  "default_team": "payments",        // when no team matches
-  "default_profile": "general",      // when the first message has no signal
-  "update_interval_hours": 6
-}
-```
-
-A profile (`profiles/investigate.md`):
 ```md
 ---
 name: investigate
@@ -112,18 +89,19 @@ priority: 2
 signals:
   keywords: [incident, alert, 5xx]
   patterns: ["\\bINC-\\d+", "grafana\\."]
-mcp:                      # omit to leave MCP tools alone
+extends: payments/investigate   # optional: start from another team's profile
+mcp:                            # omit to leave MCP tools alone
   allow: ["grafana_*", "loki_*"]
   ask: ["jira_create*"]
-skills:                   # omit to leave skills alone
+skills:                         # omit to leave skills alone
   allow: ["runbook", "log-*"]
-permissions:              # opencode v2 permission rules, passed through
+permissions:                    # opencode v2 permission rules, passed through
   - { action: edit, resource: "*", effect: ask }
 ---
 Write 2-4 hypotheses and check each against evidence before concluding.
 ```
-Full reference: [docs/profiles.md](docs/profiles.md). Built-in profiles: `general`, `investigate`, `feature`, `review`, `uat`
-(see [core/profiles](core/profiles)).
+
+Reference: [docs/profiles.md](docs/profiles.md)
 
 ## Commands
 
@@ -132,38 +110,39 @@ In opencode:
 | | |
 |---|---|
 | `#name` anywhere in a message | switch to that profile (the tag is removed from the message) |
-| `/loadout` | team, profile, layers, config files |
+| `/loadout` | you, team, profile, layers |
 | `/loadout use <profile>` | switch profile |
 | `/loadout team <team>` · `/loadout team-auto` | override the team for this folder · back to automatic |
-| `/loadout sync` · `/loadout reload` | fetch the team pack now · reload files after editing |
+| `/loadout reload` | reload files after editing |
 
 In the terminal:
 
 | | |
 |---|---|
-| `loadout which [dir] -p "first message"` | which team and profile would apply, with scores and the resulting permissions |
-| `loadout doctor` | check opencode, the plugin registration, configs, team packs and profiles |
-| `loadout team add/list/remove/default` | manage teams |
-| `loadout sync [team]` | fetch git team packs |
-| `loadout profile new <name> [--me \| --team <t> \| --workspace]` | scaffold a profile |
-| `loadout pack init <folder>` | scaffold a team pack repo |
+| `loadout init` · `loadout whoami` · `loadout doctor` | set up · who you are and your teams · check everything |
+| `loadout which [dir] -p "first message"` | the team and profile a message would get, with scores and permissions |
+| `loadout browse [team[/profile]]` | every team's profiles |
+| `loadout copy <team>/<profile> [--to <team>] [--extend]` | take a profile into your personal layer or your team |
+| `loadout profile new <name> [--me \| --team <t> \| --shared]` | scaffold a profile |
+| `loadout team new <name>` · `loadout team use <name>` | new team folder · pin your own team |
+| `loadout registry check` | validate the whole repo (for CI) |
+| `loadout team add <name> <git-url\|folder>` | an extra team pack outside this repo, e.g. a side project |
 
-## Try the demo
+## Try it
 
 ```bash
-cd examples/demo/alpha-orders
-loadout which -p "order-api is throwing 5xx, what happened?"
-opencode run "order-api is throwing 5xx, what happened?"
+cd examples/demo/orders-api
+loadout which -p "order-api is throwing 5xx, what happened?"     # example-backend → investigate
+loadout which ../storefront -p "does the card match figma?"      # example-frontend → design-qa
+loadout browse example-backend/investigate
+opencode run "order-api is throwing 5xx, what happened?"          # the demo folder loads the plugin locally
 ```
-`examples/demo` has two teams and loads the plugin only for that folder. Nothing gets installed.
 
 ## Notes
 
 - **opencode v2 only.** loadout uses the v2 plugin API: session permissions, prompt and context hooks.
 - **MCP context.** With opencode v2 Code Mode on (the default), MCP tool schemas do not go into the prompt up front. The gain
-  from hiding MCP tools is relevance and safety: hidden tools cannot be found or called. Hiding skills does shrink the prompt.
-- **Switching mid-session.** The new permissions take effect immediately. opencode tells the model about changed skills and tools
-  at the next step.
+  from hiding MCP tools is relevance and safety. Hiding skills does shrink the prompt.
 - **Status in the TUI.** For now `/loadout` output arrives as a message in the session, so the model may reply to it briefly.
 
 ## Roadmap
@@ -171,15 +150,13 @@ opencode run "order-api is throwing 5xx, what happened?"
 - [ ] TUI toast for `/loadout` and profile changes
 - [ ] Optional small-model classifier when signals are weak
 - [ ] Context intake: a Jira key or an alert link pulls in the issue, MRs or dashboards when the session starts
-- [ ] Usage stats: which profiles are chosen, how often they are corrected
-- [ ] Generate Cursor / Codex config from the same profiles
+- [ ] Usage stats per profile and team
+- [ ] Cursor / Codex output from the same profiles
 
 ## Development
 
 ```bash
-npm install
-npm test          # unit + git sync + CLI tests
-npm run typecheck
+npm install && npm test && npm run typecheck
 ```
 
 MIT
