@@ -167,7 +167,8 @@ export function globToRegExp(glob: string): RegExp {
   let re = ""
   for (let i = 0; i < g.length; i++) {
     const c = g[i]
-    if (c === "*" && g[i + 1] === "*") { re += ".*"; i++ }
+    if (c === "/" && g.slice(i + 1) === "**") { re += "(/.*)?"; break } // "dir/**" also matches dir itself
+    else if (c === "*" && g[i + 1] === "*") { re += ".*"; i++ }
     else if (c === "*") re += "[^/]*"
     else if (c === "?") re += "."
     else re += c.replace(/[.+^${}()|[\]\\]/g, "\\$&")

@@ -16,6 +16,8 @@ test("globs", () => {
   assert.ok(globToRegExp("**/orders-*").test("/Users/x/work/orders-api"))
   assert.ok(!globToRegExp("**/orders-*").test("/Users/x/work/orders-api/src"))
   assert.ok(globToRegExp("**/orders-*/**").test("/Users/x/work/orders-api/src"))
+  assert.ok(globToRegExp("/Users/x/gelisim/**").test("/Users/x/gelisim"))
+  assert.ok(!globToRegExp("/Users/x/gelisim/**").test("/Users/x/gelisim-old"))
   assert.ok(globToRegExp("*gitlab.acme.com*payments/*").test("git@gitlab.acme.com:payments/api.git"))
   assert.ok(globToRegExp("*@payments.acme.com").test("ali@payments.acme.com"))
 })
